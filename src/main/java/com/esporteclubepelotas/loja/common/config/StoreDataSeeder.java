@@ -63,40 +63,33 @@ public class StoreDataSeeder implements CommandLineRunner {
         transactionTemplate.executeWithoutResult(status -> {
             storeSettingsService.getOrCreateDefault();
 
-            if (categoryRepository.count() > 0 || productRepository.count() > 0) {
+            if (productRepository.count() > 0) {
                 return;
             }
 
             log.info("[StoreDataSeeder] Populando catálogo e estoque inicial da Loja Alcateia para testes locais...");
 
-            CategoryDto mantos = categoryService.create(CategoryDto.builder()
-                    .name("Mantos & Camisas")
-                    .description("Camisas oficiais de jogo e edições comemorativas do Lobo")
-                    .sortOrder(1)
-                    .build());
-
-            CategoryDto treino = categoryService.create(CategoryDto.builder()
-                    .name("Treino & Agasalhos")
-                    .description("Peças de viagem, concentração e treino da comissão técnica")
-                    .sortOrder(2)
-                    .build());
-
-            CategoryDto acessorios = categoryService.create(CategoryDto.builder()
-                    .name("Bonés & Acessórios")
-                    .description("Bonés, cachecóis e acessórios áureo-cerúleos")
-                    .sortOrder(3)
-                    .build());
-
-            CategoryDto utilidades = categoryService.create(CategoryDto.builder()
-                    .name("Copos & Canecas")
-                    .description("Copos térmicos e canecas oficiais da Boca do Lobo")
-                    .sortOrder(4)
-                    .build());
+            String catCamisasId = findOrCreateCategory(
+                    "Camisas de Jogo",
+                    "Camisas oficiais de jogo e edições comemorativas do Lobo",
+                    1);
+            String catCasualId = findOrCreateCategory(
+                    "Linha Casual",
+                    "Peças de viagem, concentração, agasalhos e linha casual",
+                    2);
+            String catAcessoriosId = findOrCreateCategory(
+                    "Acessórios",
+                    "Bonés, copos térmicos, cachecóis e acessórios áureo-cerúleos",
+                    3);
+            String catInfantilFemId = findOrCreateCategory(
+                    "Infantil & Feminino",
+                    "Mantos e produtos oficiais da linha infantil e feminina",
+                    4);
 
             List<ProductUpsertDto.ProductResponseDto> createdProducts = List.of(
                     productService.create(ProductUpsertDto.builder()
                             .name("Manto Oficial 1 Áureo-Cerúleo 2026")
-                            .categoryId(mantos.getId())
+                            .categoryId(catCamisasId)
                             .brand("Alcateia Oficial")
                             .description("Camisa titular oficial listrada em amarelo ouro e azul cerúleo com escudo bordado.")
                             .featured(true)
@@ -110,7 +103,7 @@ public class StoreDataSeeder implements CommandLineRunner {
                             .build()),
                     productService.create(ProductUpsertDto.builder()
                             .name("Camisa Reserva Branca Centenário")
-                            .categoryId(mantos.getId())
+                            .categoryId(catCamisasId)
                             .brand("Alcateia Oficial")
                             .description("Segundo uniforme branco com detalhes áureo-cerúleos nas mangas e gola.")
                             .featured(true)
@@ -123,7 +116,7 @@ public class StoreDataSeeder implements CommandLineRunner {
                             .build()),
                     productService.create(ProductUpsertDto.builder()
                             .name("Agasalho Comissão Técnica Marinho")
-                            .categoryId(treino.getId())
+                            .categoryId(catCasualId)
                             .brand("Alcateia Oficial")
                             .description("Jaqueta esportiva de viagem em microfibra leve resistente ao vento.")
                             .featured(false)
@@ -135,7 +128,7 @@ public class StoreDataSeeder implements CommandLineRunner {
                             .build()),
                     productService.create(ProductUpsertDto.builder()
                             .name("Boné Oficial Lobo Aba Curva")
-                            .categoryId(acessorios.getId())
+                            .categoryId(catAcessoriosId)
                             .brand("Alcateia Oficial")
                             .description("Boné em sarja azul cerúleo com aplicação frontal do Lobo em relevo.")
                             .featured(true)
@@ -146,7 +139,7 @@ public class StoreDataSeeder implements CommandLineRunner {
                             .build()),
                     productService.create(ProductUpsertDto.builder()
                             .name("Copo Térmico Boca do Lobo 500ml")
-                            .categoryId(utilidades.getId())
+                            .categoryId(catAcessoriosId)
                             .brand("Alcateia Oficial")
                             .description("Copo térmico em aço inox parede dupla com gravação oficial 1908.")
                             .featured(false)
@@ -156,8 +149,20 @@ public class StoreDataSeeder implements CommandLineRunner {
                             ))
                             .build()),
                     productService.create(ProductUpsertDto.builder()
+                            .name("Kit Infantil Manto Lobo 2026")
+                            .categoryId(catInfantilFemId)
+                            .brand("Alcateia Oficial")
+                            .description("Conjunto infantil camisa + calção áureo-cerúleo para a nova geração.")
+                            .featured(true)
+                            .active(true)
+                            .variants(List.of(
+                                    variant("ECP-INF-2026-6", "7891908600011", "6 Anos", "Áureo-Cerúleo", 95.00, 199.90, 169.90, 2),
+                                    variant("ECP-INF-2026-10", "7891908600012", "10 Anos", "Áureo-Cerúleo", 95.00, 199.90, 169.90, 2)
+                            ))
+                            .build()),
+                    productService.create(ProductUpsertDto.builder()
                             .name("Camisa Edição Limitada 1908 (Inativa)")
-                            .categoryId(mantos.getId())
+                            .categoryId(catCamisasId)
                             .brand("Alcateia Histórica")
                             .description("Produto mantido inativo de exemplo para validar filtros no painel.")
                             .featured(false)
@@ -180,11 +185,24 @@ public class StoreDataSeeder implements CommandLineRunner {
             initialStockBySku.put("ECP-AGA-2026-G", 3);
             initialStockBySku.put("ECP-BONE-2026-U", 2); // Abaixo de minStock (3) para demonstrar "Estoque baixo"
             initialStockBySku.put("ECP-COPO-2026-U", 12);
+            initialStockBySku.put("ECP-INF-2026-6", 5);
+            initialStockBySku.put("ECP-INF-2026-10", 4);
 
             seedInitialInvoiceAndKardex(initialStockBySku);
             log.info("[StoreDataSeeder] Seed concluído: {} produtos cadastrados e estoque inicial lançado via NF-e #001908.",
                     createdProducts.size());
         });
+    }
+
+    private String findOrCreateCategory(String name, String description, int sortOrder) {
+        String slug = CategoryService.toSlug(name);
+        return categoryRepository.findBySlug(slug)
+                .map(existing -> existing.getId())
+                .orElseGet(() -> categoryService.create(CategoryDto.builder()
+                        .name(name)
+                        .description(description)
+                        .sortOrder(sortOrder)
+                        .build()).getId());
     }
 
     private void seedInitialInvoiceAndKardex(Map<String, Integer> stockBySku) {
