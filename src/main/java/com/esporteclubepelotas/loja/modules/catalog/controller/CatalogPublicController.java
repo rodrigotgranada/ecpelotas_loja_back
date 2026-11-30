@@ -36,7 +36,8 @@ public class CatalogPublicController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return ResponseEntity.ok(productService.listProducts(true, categoryId, search, page, limit, false));
+        return ResponseEntity.ok(productService.listProducts(
+                Boolean.TRUE, categoryId, "ALL", search, page, limit, false));
     }
 
     @GetMapping("/products/{slug}")

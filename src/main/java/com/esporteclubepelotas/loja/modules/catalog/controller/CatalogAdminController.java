@@ -54,11 +54,15 @@ public class CatalogAdminController {
     public ResponseEntity<PageResponseDto<ProductUpsertDto.ProductResponseDto>> listProducts(
             @RequestParam(required = false) String categoryId,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) Boolean active,
+            @RequestParam(defaultValue = "ALL") String stockStatus,
             @RequestParam(defaultValue = "false") boolean activeOnly,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return ResponseEntity.ok(productService.listProducts(activeOnly, categoryId, search, page, limit, true));
+        Boolean effectiveActive = active != null ? active : (activeOnly ? Boolean.TRUE : null);
+        return ResponseEntity.ok(productService.listProducts(
+                effectiveActive, categoryId, stockStatus, search, page, limit, true));
     }
 
     @GetMapping("/products/{id}")

@@ -33,16 +33,30 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public PageResponseDto<ProductUpsertDto.ProductResponseDto> listProducts(
-            boolean activeOnly, String categoryId, String search, int page, int limit, boolean includeCost
+            Boolean activeFilter,
+            String categoryId,
+            String stockStatus,
+            String search,
+            int page,
+            int limit,
+            boolean includeCost
     ) {
         int safePage = Math.max(1, page);
         int safeLimit = Math.min(100, Math.max(1, limit));
+        String activeMode = activeFilter == null ? "ALL" : (activeFilter ? "ACTIVE" : "INACTIVE");
         String cleanCat = (categoryId != null && !categoryId.isBlank()) ? categoryId.trim() : null;
+        String cleanStock = (stockStatus != null && !stockStatus.isBlank())
+                ? stockStatus.trim().toUpperCase(Locale.ROOT)
+                : "ALL";
+        if (!Set.of("ALL", "IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK").contains(cleanStock)) {
+            cleanStock = "ALL";
+        }
         String cleanSearch = (search != null && !search.isBlank()) ? search.trim() : null;
 
         Page<String> idPage = productRepository.findFilteredProductIds(
-                activeOnly,
+                activeMode,
                 cleanCat,
+                cleanStock,
                 cleanSearch,
                 PageRequest.of(safePage - 1, safeLimit, Sort.by(Sort.Direction.DESC, "created_at"))
         );
